@@ -1,0 +1,65 @@
+﻿image: mcr.microsoft.com/dotnet/sdk:9.0
+
+stages:
+  - build
+  - test
+  - coverage
+
+variables:
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_NOLOGO: "true"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .nuget/
+
+# Step 1 - Build
+build:
+  stage: build
+  script:
+    - dotnet restore --packages .nuget
+    - dotnet build --no-restore -c Release
+  artifacts:
+    paths:
+      - "**/bin/"
+      - "**/obj/"
+    expire_in: 1 hour
+
+# Step 2 - Test
+test:
+  stage: test
+  script:
+    - dotnet restore --packages .nuget
+    - dotnet test --no-restore --logger "junit;LogFilePath=test-results.xml"
+  artifacts:
+    when: always
+    paths:
+      - "**/test-results.xml"
+    reports:
+      junit: "**/test-results.xml"
+    expire_in: 1 hour
+
+# Step 3 - Coverage
+coverage:
+  stage: coverage
+  script:
+    - dotnet restore --packages .nuget
+    - dotnet test --no-restore
+      --collect:"XPlat Code Coverage"
+      --results-directory coverage
+      /p:Threshold=80
+      /p:ThresholdType=line
+      /p:ThresholdStat=total
+  coverage: '/Total\s*\|\s*(\d+(?:\.\d+)?)/'
+  artifacts:
+    when: always
+    paths:
+      - coverage/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/**/coverage.cobertura.xml
+    expire_in: 1 hour
+  allow_failure: false
