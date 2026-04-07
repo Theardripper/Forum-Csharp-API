@@ -11,17 +11,26 @@ var builder = WebApplication.CreateBuilder(args);
 Env.Load();
 
 
-var connectionString = Environment.GetEnvironmentVariable("CONNECTION_STRING");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+    options.UseMySql(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        ServerVersion.AutoDetect(
+            builder.Configuration.GetConnectionString("DefaultConnection")
+        )
+    ));
+
 
 builder.Services.AddHttpClient("UserApi", client =>
 {
     client.BaseAddress = new Uri(Environment.GetEnvironmentVariable("USER_API_URL") ?? "http://localhost:8080");
 });
 
+var jwtSecret = Environment.GetEnvironmentVariable("Jwt__SecretKey")
+                ?? builder.Configuration["Jwt:SecretKey"];
 
-var secretKey = Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("Jwt__SecretKey")!);
+var secretKey = Encoding.UTF8.GetBytes(jwtSecret!);
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
