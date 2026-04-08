@@ -1,5 +1,6 @@
 using System.Text;
-using CisApi.Data; 
+using CisApi.Data;
+using CisApi.Services;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -75,6 +76,7 @@ builder.Services.AddSwaggerGen(c =>
 
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
+builder.Services.AddScoped<ITopicService, TopicService>();
 
 var app = builder.Build();
 

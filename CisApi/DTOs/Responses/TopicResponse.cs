@@ -7,4 +7,5 @@ public class TopicResponse
     public string Description { get; set; } = string.Empty;
     public string Creator { get; set; } = string.Empty;
     public int TotalIdeas { get; set; }
+    public DateTime CreatedAt { get; set; }
 }

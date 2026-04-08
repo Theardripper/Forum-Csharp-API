@@ -20,7 +20,7 @@ public class TopicServiceTests
     // CREATE
     //-------------------
     [Fact]
-    public void CreateTopic_ShouldCreateSuccessfully()
+    public async Task CreateTopic_ShouldCreateSuccessfully()
     {
         
         // Arrange
