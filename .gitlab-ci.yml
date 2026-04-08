@@ -46,12 +46,13 @@ coverage:
   stage: coverage
   script:
     - dotnet restore --packages .nuget
-    - dotnet test --no-restore
-      --collect:"XPlat Code Coverage"
-      --results-directory coverage
-      /p:Threshold=80
-      /p:ThresholdType=line
-      /p:ThresholdStat=total
+      - >
+        dotnet test --no-restore
+        --collect:"XPlat Code Coverage"
+        --results-directory coverage
+        /p:Threshold=80
+        /p:ThresholdType=line
+        /p:ThresholdStat=total
   coverage: '/Total\s*\|\s*(\d+(?:\.\d+)?)/'
   artifacts:
     when: always
