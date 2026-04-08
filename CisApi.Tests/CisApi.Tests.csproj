@@ -28,8 +28,4 @@
     <ProjectReference Include="..\CisApi\CisApi.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
 </Project>
