@@ -15,6 +15,10 @@ public class Topic
     [Column("title")]
     [MaxLength(255)]
     public string Title { get; set; } = string.Empty;
+    
+    [Required]
+    [Column("description")]
+    public string Description { get; set; } = string.Empty;
 
     [Required]
     [Column("creator_login")]
