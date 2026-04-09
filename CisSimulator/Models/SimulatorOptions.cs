@@ -10,11 +10,23 @@ namespace CisSimulator.Models
 
             for (int i = 0; i < args.Length; i++)
             {
-                if ((args[i] == "--users" || args[i] == "-u") && i + 1 < args.Length)
+                if ((args[i] == "--users" || args[i] == "-u"))
                 {
-                    if (int.TryParse(args[i + 1], out int count))
+                    if (i + 1 < args.Length)
                     {
-                        options.UserCount = count;
+                        if (int.TryParse(args[i + 1], out int count))
+                        {
+                            options.UserCount = count;
+                            i++; // Pula o valor já processado
+                        }
+                        else
+                        {
+                            throw new ArgumentException("O número de usuários deve ser um valor inteiro válido.");
+                        }
+                    }
+                    else
+                    {
+                        throw new ArgumentException("O argumento --users exige um valor numérico.");
                     }
                 }
             }

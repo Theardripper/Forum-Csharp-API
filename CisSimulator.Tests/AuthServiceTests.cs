@@ -49,5 +49,33 @@ namespace CisSimulator.Tests
                 ItExpr.IsAny<CancellationToken>()
             );
         }
+
+        [Fact]
+        public async Task LoginAsync_WithInvalidCredentials_ReturnsNull()
+        {
+            // Arrange
+            var mockHandler = new Mock<HttpMessageHandler>();
+            
+            mockHandler
+                .Protected()
+                .Setup<Task<HttpResponseMessage>>(
+                    "SendAsync",
+                    ItExpr.IsAny<HttpRequestMessage>(),
+                    ItExpr.IsAny<CancellationToken>()
+                )
+                .ReturnsAsync(new HttpResponseMessage
+                {
+                    StatusCode = HttpStatusCode.Unauthorized
+                });
+
+            var httpClient = new HttpClient(mockHandler.Object) { BaseAddress = new Uri("http://localhost/") };
+            var authService = new AuthService(httpClient);
+
+            // Act
+            var result = await authService.LoginAsync("user", "wrong-pass");
+
+            // Assert
+            Assert.Null(result);
+        }
     }
 }
