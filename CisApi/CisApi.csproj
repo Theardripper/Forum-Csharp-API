@@ -21,7 +21,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
     <Folder Include="Controller\" />
     <Folder Include="DTO\" />
     <Folder Include="Entity\" />
