@@ -77,6 +77,7 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddScoped<ITopicService, TopicService>();
+builder.Services.AddScoped<IVoteService, VoteService>();
 builder.Services.AddScoped<IIdeaService, IdeaService>();
 
 var app = builder.Build();
