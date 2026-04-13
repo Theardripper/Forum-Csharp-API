@@ -3,6 +3,7 @@ using CisApi.DTOs;
 using CisApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using CisApi.DTOs.Requests;
 
 namespace CisApi.Controllers;
 
@@ -11,10 +12,12 @@ namespace CisApi.Controllers;
 public class TopicController : ControllerBase
 {
     private readonly ITopicService _topicService;
+    private readonly IIdeaService _ideaService;
 
-    public TopicController(ITopicService topicService)
+    public TopicController(ITopicService topicService, IIdeaService ideaService)
     {
         _topicService = topicService;
+        _ideaService = ideaService;
     }
 
     [HttpPost]
@@ -36,6 +39,29 @@ public class TopicController : ControllerBase
         [FromQuery] int size = 10)
     {
         var response = await _topicService.GetTopicsAsync(page, size);
+        return Ok(response);
+    }
+    
+    [HttpPost("{topicId}/ideas")]
+    [Authorize]
+    public async Task<IActionResult> CreateIdea(long topicId, [FromBody] CreateIdeaRequest request)
+    {
+        var authorLogin = User.FindFirst(ClaimTypes.Name)?.Value ?? string.Empty;
+        try 
+        {
+            var response = await _ideaService.CreateIdeaAsync(topicId, request, authorLogin);
+            return Created($"/topics/{topicId}/ideas/{response.Id}", response);
+        }
+        catch (Exception ex)
+        {
+            return NotFound(ex.Message);
+        }
+    }
+
+    [HttpGet("{topicId}/ideas")]
+    public async Task<IActionResult> GetIdeas(long topicId)
+    {
+        var response = await _ideaService.GetIdeasByTopicAsync(topicId);
         return Ok(response);
     }
 
