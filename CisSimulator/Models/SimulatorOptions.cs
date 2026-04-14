@@ -3,6 +3,8 @@ namespace CisSimulator.Models
     public class SimulatorOptions
     {
         public int UserCount { get; set; } = 1;
+        public string ApiUrl { get; set; } = "http://localhost:5116";
+        public string AuthUrl { get; set; } = "http://localhost:8080";
 
         public static SimulatorOptions Parse(string[] args)
         {
@@ -17,7 +19,7 @@ namespace CisSimulator.Models
                         if (int.TryParse(args[i + 1], out int count))
                         {
                             options.UserCount = count;
-                            i++; // Pula o valor já processado
+                            i++;
                         }
                         else
                         {
@@ -27,6 +29,30 @@ namespace CisSimulator.Models
                     else
                     {
                         throw new ArgumentException("O argumento --users exige um valor numérico.");
+                    }
+                }
+                else if ((args[i] == "--api-url" || args[i] == "-a"))
+                {
+                    if (i + 1 < args.Length)
+                    {
+                        options.ApiUrl = args[i + 1];
+                        i++;
+                    }
+                    else
+                    {
+                        throw new ArgumentException("O argumento --api-url exige uma URL.");
+                    }
+                }
+                else if ((args[i] == "--auth-url"))
+                {
+                    if (i + 1 < args.Length)
+                    {
+                        options.AuthUrl = args[i + 1];
+                        i++;
+                    }
+                    else
+                    {
+                        throw new ArgumentException("O argumento --auth-url exige uma URL.");
                     }
                 }
             }

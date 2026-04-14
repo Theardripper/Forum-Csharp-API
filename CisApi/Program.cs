@@ -10,6 +10,7 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 Env.Load();
+builder.Configuration.AddEnvironmentVariables();
 
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
