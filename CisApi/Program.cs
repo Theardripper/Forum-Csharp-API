@@ -9,29 +9,52 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-Env.Load();
+// --- CONFIGURAÇÃO DE AMBIENTE (.env) ---
+var currentDirectory = Directory.GetCurrentDirectory();
+var envFilePath = Path.Combine(currentDirectory, ".env");
+
+// Carrega o arquivo .env explicitamente do diretório atual
+Env.Load(envFilePath);
 builder.Configuration.AddEnvironmentVariables();
 
+// Busca a string de conexão (prioriza o .env, depois o appsettings)
+var connectionString = Environment.GetEnvironmentVariable("DefaultConnection") 
+                      ?? builder.Configuration.GetConnectionString("DefaultConnection");
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+// LOGS DE DEPURAÇÃO NO TERMINAL
+Console.WriteLine("------------------------------------------");
+Console.WriteLine($"Diretório atual: {currentDirectory}");
+Console.WriteLine($"O arquivo .env existe aqui? {File.Exists(envFilePath)}");
+
+if (string.IsNullOrEmpty(connectionString)) 
+{
+    Console.WriteLine("ERRO: Variável 'DefaultConnection' não encontrada!");
+}
+else 
+{
+    Console.WriteLine("SUCESSO: String de conexão carregada com sucesso.");
+}
+Console.WriteLine("------------------------------------------");
+
+// --- CONFIGURAÇÃO DO BANCO DE DADOS (MySQL) ---
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        ServerVersion.AutoDetect(
-            builder.Configuration.GetConnectionString("DefaultConnection")
-        )
+        connectionString!, 
+        ServerVersion.AutoDetect(connectionString)
     ));
 
-
+// --- CONFIGURAÇÃO DE SERVIÇOS E HTTPCLIENT ---
 builder.Services.AddHttpClient("UserApi", client =>
 {
     client.BaseAddress = new Uri(Environment.GetEnvironmentVariable("USER_API_URL") ?? "http://localhost:8080");
 });
 
-var jwtSecret = Environment.GetEnvironmentVariable("Jwt__SecretKey")
-                ?? builder.Configuration["Jwt:SecretKey"];
+// --- CONFIGURAÇÃO DE AUTENTICAÇÃO (JWT) ---
+var jwtSecret = Environment.GetEnvironmentVariable("Jwt__SecretKey") 
+                ?? builder.Configuration["Jwt:SecretKey"]
+                ?? "chave-secreta-de-backup-caso-env-falhe-12345";
 
-var secretKey = Encoding.UTF8.GetBytes(jwtSecret!);
+var secretKey = Encoding.UTF8.GetBytes(jwtSecret);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -41,12 +64,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(secretKey),
             ValidateIssuer = true,
-            ValidIssuer = Environment.GetEnvironmentVariable("Jwt__Issuer"),
+            ValidIssuer = Environment.GetEnvironmentVariable("Jwt__Issuer") ?? "user-api",
             ValidateAudience = false,
-            ValidateLifetime = true
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero // Crucial para sincronia com a API Java
         };
     });
 
+// --- CONFIGURAÇÃO DO SWAGGER COM JWT ---
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -71,10 +96,10 @@ builder.Services.AddSwaggerGen(c =>
             },
             new string[] {}
         }
-    });
+    } );
 });
-// ---------------------------------------------------
 
+// --- INJEÇÃO DE DEPENDÊNCIA DOS SERVICES ---
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddScoped<ITopicService, TopicService>();
@@ -83,14 +108,13 @@ builder.Services.AddScoped<IIdeaService, IdeaService>();
 
 var app = builder.Build();
 
-
+// --- MIDDLEWARES ---
 app.UseSwagger();
 app.UseSwaggerUI(c => 
 {
     c.SwaggerEndpoint("/swagger/v1/swagger.json", "CIS API v1");
     c.RoutePrefix = "swagger"; 
 });
-
 
 app.UseAuthentication(); 
 app.UseAuthorization();
