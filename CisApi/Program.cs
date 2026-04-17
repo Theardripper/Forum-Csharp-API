@@ -9,19 +9,16 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// --- CONFIGURAÇÃO DE AMBIENTE (.env) ---
 var currentDirectory = Directory.GetCurrentDirectory();
 var envFilePath = Path.Combine(currentDirectory, ".env");
 
-// Carrega o arquivo .env explicitamente do diretório atual
 Env.Load(envFilePath);
 builder.Configuration.AddEnvironmentVariables();
 
-// Busca a string de conexão (prioriza o .env, depois o appsettings)
+
 var connectionString = Environment.GetEnvironmentVariable("DefaultConnection") 
                       ?? builder.Configuration.GetConnectionString("DefaultConnection");
 
-// LOGS DE DEPURAÇÃO NO TERMINAL
 Console.WriteLine("------------------------------------------");
 Console.WriteLine($"Diretório atual: {currentDirectory}");
 Console.WriteLine($"O arquivo .env existe aqui? {File.Exists(envFilePath)}");
@@ -36,20 +33,20 @@ else
 }
 Console.WriteLine("------------------------------------------");
 
-// --- CONFIGURAÇÃO DO BANCO DE DADOS (MySQL) ---
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(
         connectionString!, 
         ServerVersion.AutoDetect(connectionString)
     ));
 
-// --- CONFIGURAÇÃO DE SERVIÇOS E HTTPCLIENT ---
+
 builder.Services.AddHttpClient("UserApi", client =>
 {
     client.BaseAddress = new Uri(Environment.GetEnvironmentVariable("USER_API_URL") ?? "http://localhost:8080");
 });
 
-// --- CONFIGURAÇÃO DE AUTENTICAÇÃO (JWT) ---
+
 var jwtSecret = Environment.GetEnvironmentVariable("Jwt__SecretKey") 
                 ?? builder.Configuration["Jwt:SecretKey"]
                 ?? "chave-secreta-de-backup-caso-env-falhe-12345";
@@ -67,11 +64,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = Environment.GetEnvironmentVariable("Jwt__Issuer") ?? "user-api",
             ValidateAudience = false,
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero // Crucial para sincronia com a API Java
+            ClockSkew = TimeSpan.Zero 
         };
     });
 
-// --- CONFIGURAÇÃO DO SWAGGER COM JWT ---
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -99,7 +96,7 @@ builder.Services.AddSwaggerGen(c =>
     } );
 });
 
-// --- INJEÇÃO DE DEPENDÊNCIA DOS SERVICES ---
+
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddScoped<ITopicService, TopicService>();
@@ -108,7 +105,6 @@ builder.Services.AddScoped<IIdeaService, IdeaService>();
 
 var app = builder.Build();
 
-// --- MIDDLEWARES ---
 app.UseSwagger();
 app.UseSwaggerUI(c => 
 {
