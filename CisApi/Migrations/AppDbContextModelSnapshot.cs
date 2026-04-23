@@ -76,6 +76,11 @@ namespace CisApi.Migrations
                         .HasColumnType("varchar(100)")
                         .HasColumnName("creator_login");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("description");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
