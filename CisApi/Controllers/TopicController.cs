@@ -46,7 +46,10 @@ public class TopicController : ControllerBase
     [Authorize]
     public async Task<IActionResult> CreateIdea(long topicId, [FromBody] CreateIdeaRequest request)
     {
-        var authorLogin = User.FindFirst(ClaimTypes.Name)?.Value ?? string.Empty;
+        var authorLogin = User.FindFirst("name")?.Value 
+                          ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
+                          ?? string.Empty;
+
         try 
         {
             var response = await _ideaService.CreateIdeaAsync(topicId, request, authorLogin);
