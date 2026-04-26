@@ -1,5 +1,6 @@
 ﻿using CisApi.Data;
 using CisApi.DTOs;
+using CisApi.DTOs.Requests;
 using CisApi.Models;
 using CisApi.Services;
 using Microsoft.EntityFrameworkCore;
@@ -141,5 +142,128 @@ public class TopicServiceTests
 
         // Assert
         Assert.True(result.Last);
+    }
+        
+    [Fact]
+    public async Task UpdateTopic_ShouldReturn_UpdatedTopic()
+    {
+        // Arrange
+        var context = CreateInMemoryContext();
+        var service = new TopicService(context);
+
+        var topic = new Topic
+        {   
+            Title = "Original Title",
+            Description = "Original Description",
+            CreatorLogin = "pedro.farias"
+        };
+        context.Topics.Add(topic);
+        await context.SaveChangesAsync();
+
+        var request = new UpdateTopicRequest
+        {
+            Title = "Updated Title",
+            Description = "Updated Description"
+        };
+
+        // Act
+        var result = await service.UpdateTopicAsync(topic.Id, request, "pedro.farias");
+
+        // Assert
+        Assert.Equal("Updated Title", result.Title);
+        Assert.Equal("Updated Description", result.Description);
+    }
+
+    [Fact]
+    public async Task UpdateTopic_ShouldThrow_WhenTopicNotFound()
+    {
+        // Arrange
+        var context = CreateInMemoryContext();
+        var service = new TopicService(context);
+        var request = new UpdateTopicRequest { Title = "Title", Description = "Description" };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() =>
+            service.UpdateTopicAsync(999, request, "pedro.farias"));
+    }
+
+    [Fact]
+    public async Task UpdateTopic_ShouldThrow_WhenNotOwner()
+    {
+        // Arrange
+        var context = CreateInMemoryContext();
+        var service = new TopicService(context);
+
+        var topic = new Topic
+        {
+            Title = "Title",
+            Description = "Description",
+            CreatorLogin = "pedro.farias"
+        };
+        context.Topics.Add(topic);
+        await context.SaveChangesAsync();
+
+        var request = new UpdateTopicRequest { Title = "New Title", Description = "New Description" };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.UpdateTopicAsync(topic.Id, request, "outro.usuario"));
+    }
+
+    [Fact]
+    public async Task DeleteTopic_ShouldRemove_FromDatabase()
+    {
+        // Arrange
+        var context = CreateInMemoryContext();
+        var service = new TopicService(context);
+
+        var topic = new Topic
+        {
+            Title = "Title",
+            Description = "Description",
+            CreatorLogin = "pedro.farias"
+        };
+        context.Topics.Add(topic);
+        await context.SaveChangesAsync();
+
+        // Act
+        await service.DeleteTopicAsync(topic.Id, "pedro.farias");
+
+        // Assert
+        var topicInDb = await context.Topics.FindAsync(topic.Id);
+        Assert.Null(topicInDb);
+    }
+
+    [Fact]
+    public async Task DeleteTopic_ShouldThrow_WhenTopicNotFound()
+    {
+        // Arrange
+        var context = CreateInMemoryContext();
+        var service = new TopicService(context);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() =>
+            service.DeleteTopicAsync(999, "pedro.farias"));
+    }
+
+    [Fact]
+    public async Task DeleteTopic_ShouldThrow_WhenNotOwner()
+    {
+    // Arrange
+        var context = CreateInMemoryContext();
+        var service = new TopicService(context);
+
+        var topic = new Topic
+        {
+            Title = "Title",
+            Description = "Description",
+            CreatorLogin = "pedro.farias"
+        };
+        context.Topics.Add(topic);
+        await context.SaveChangesAsync();
+
+        // Act & Assert
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.DeleteTopicAsync(topic.Id, "outro.usuario"));
     }
 }

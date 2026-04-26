@@ -37,4 +37,35 @@ public class TopicController : ControllerBase
         var response = await _topicService.GetTopicsAsync(page, size);
         return Ok(response);
     }
+    
+    [HttpPut("{id}")]
+    [Authorize]
+    public async Task<IActionResult> UpdateTopic(long id, [FromBody] UpdateTopicRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var userLogin = User.FindFirst("name")?.Value ?? User.Identity?.Name ?? string.Empty;
+        try
+        {
+            var response = await _topicService.UpdateTopicAsync(id, request, userLogin);
+            return Ok(response);
+        }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (Exception ex) { return NotFound(ex.Message); }
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteTopic(long id)
+    {
+        var userLogin = User.FindFirst("name")?.Value ?? User.Identity?.Name ?? string.Empty;
+        try
+        {
+            await _topicService.DeleteTopicAsync(id, userLogin);
+            return NoContent();
+        }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (Exception ex) { return NotFound(ex.Message); }
+    }
 }
