@@ -1,5 +1,6 @@
 ﻿using CisApi.Data;
 using CisApi.DTOs;
+using CisApi.DTOs.Requests;
 using CisApi.DTOs.Responses;
 using CisApi.Models;
 using Microsoft.EntityFrameworkCore;
@@ -63,4 +64,40 @@ public class TopicService : ITopicService
         TotalIdeas = topic.Ideas?.Count ?? 0,
         CreatedAt = topic.CreatedAt
     };
+    
+    public async Task<TopicResponse> UpdateTopicAsync(long id, UpdateTopicRequest request, string userLogin)
+    {
+        var topic = await _context.Topics
+            .Include(t => t.Ideas)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (topic == null)
+            throw new Exception("Topic not found.");
+
+        if (topic.CreatorLogin != userLogin)
+            throw new UnauthorizedAccessException("You can only edit your own topics.");
+
+        topic.Title = request.Title;
+        topic.Description = request.Description;
+
+        await _context.SaveChangesAsync();
+
+        return MapToResponse(topic);
+    }
+
+    public async Task DeleteTopicAsync(long id, string userLogin)
+    {
+        var topic = await _context.Topics
+            .Include(t => t.Ideas)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (topic == null)
+            throw new Exception("Topic not found.");
+
+        if (topic.CreatorLogin != userLogin)
+            throw new UnauthorizedAccessException("You can only delete your own topics.");
+
+        _context.Topics.Remove(topic);
+        await _context.SaveChangesAsync();
+    }
 }
