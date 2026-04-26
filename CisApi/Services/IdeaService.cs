@@ -54,4 +54,33 @@ public class IdeaService : IIdeaService
         CreatedAt = idea.CreatedAt,
         TotalVotes = idea.TotalVotes
     };
+    
+    public async Task<IdeaResponse> UpdateIdeaAsync(long ideaId, string content, string userLogin)
+    {
+        var idea = await _context.Ideas.FindAsync(ideaId);
+
+        if (idea == null) throw new Exception("Idea not found.");
+        
+        if (idea.AuthorLogin != userLogin) 
+            throw new UnauthorizedAccessException("You can only edit your own ideas.");
+
+        idea.Content = content;
+        await _context.SaveChangesAsync();
+        return MapToResponse(idea);
+    }
+
+    public async Task DeleteIdeaAsync(long ideaId, string userLogin)
+    {
+        var idea = await _context.Ideas
+            .Include(i => i.Votes) 
+            .FirstOrDefaultAsync(i => i.Id == ideaId);
+
+        if (idea == null) throw new Exception("Idea not found.");
+        
+        if (idea.AuthorLogin != userLogin) 
+            throw new UnauthorizedAccessException("You can only delete your own ideas.");
+
+        _context.Ideas.Remove(idea);
+        await _context.SaveChangesAsync();
+    }
 }
