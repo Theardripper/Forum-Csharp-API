@@ -1,5 +1,6 @@
 ﻿using CisApi.Data;
 using CisApi.DTOs;
+using CisApi.DTOs.Requests;
 using CisApi.Models;
 using CisApi.Services;
 using Microsoft.EntityFrameworkCore;

@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using CisApi.Controllers;
 using CisApi.DTOs;
+using CisApi.DTOs.Requests;
 using CisApi.DTOs.Responses;
 using CisApi.Services;
 using Microsoft.AspNetCore.Http;
