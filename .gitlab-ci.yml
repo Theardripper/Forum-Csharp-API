@@ -4,6 +4,7 @@ stages:
   - build
   - test
   - coverage
+  - migrate
 
 variables:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
@@ -64,3 +65,28 @@ coverage:
         path: coverage/**/coverage.cobertura.xml
     expire_in: 1 hour
   allow_failure: false
+  
+  # Step 4 - Migrate 
+  migrate:
+    stage: migrate
+    rules:
+      - if: '$CI_COMMIT_BRANCH == "development"'
+    variables:
+      MYSQL_HOST: $MYSQL_HOST
+      MYSQL_PORT: $MYSQL_PORT
+      MYSQL_USER: $MYSQL_USER
+      MYSQL_PASSWORD: $MYSQL_PASSWORD
+      MYSQL_DATABASE: $MYSQL_DATABASE
+      MONGO_URI: $MONGO_URI
+      MONGO_DATABASE: $MONGO_DATABASE
+    script:
+      - echo "Running MySQL to MongoDB migration..."
+      - dotnet run --project CisApi.Migration/CisApi.Migration.csproj --migrate
+      - echo "Running integration tests..."
+      - dotnet run --project CisApi.Migration/CisApi.Migration.csproj --test
+    artifacts:
+      when: always
+      paths:
+        - CisApi.Migration/reports/
+      expire_in: 1 week
+    allow_failure: false
