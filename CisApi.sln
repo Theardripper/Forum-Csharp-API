@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.5.11709.299 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CisApi", "CisApi\CisApi.csproj", "{91A24D1A-3511-4F06-A94D-DAE2425D66B7}"
 EndProject
@@ -10,6 +10,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CisSimulator", "CisSimulator\CisSimulator.csproj", "{C1630B8A-FE88-4EEE-BE31-B54393A365BE}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CisSimulator.Tests", "CisSimulator.Tests\CisSimulator.Tests.csproj", "{64C90F86-0734-4DEB-A06F-D7CCDDD0C4A5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CisDataMigrator", "CisDataMigrator\CisDataMigrator.csproj", "{71556F55-3697-4A60-9A59-493786917508}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -69,6 +71,18 @@ Global
 		{64C90F86-0734-4DEB-A06F-D7CCDDD0C4A5}.Release|x64.Build.0 = Release|Any CPU
 		{64C90F86-0734-4DEB-A06F-D7CCDDD0C4A5}.Release|x86.ActiveCfg = Release|Any CPU
 		{64C90F86-0734-4DEB-A06F-D7CCDDD0C4A5}.Release|x86.Build.0 = Release|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Debug|x64.Build.0 = Debug|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Debug|x86.Build.0 = Debug|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Release|Any CPU.Build.0 = Release|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Release|x64.ActiveCfg = Release|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Release|x64.Build.0 = Release|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Release|x86.ActiveCfg = Release|Any CPU
+		{71556F55-3697-4A60-9A59-493786917508}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
