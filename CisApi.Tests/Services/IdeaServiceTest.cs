@@ -1,90 +1,78 @@
-using CisApi.Data;
 using CisApi.DTOs.Requests;
 using CisApi.Models;
 using CisApi.Services;
-using Microsoft.EntityFrameworkCore;
-using Xunit;
+using CisApi.Tests.Helpers;
+using MongoDB.Driver;
 
-namespace CisApi.Tests;
+namespace CisApi.Tests.Services;
 
-public class IdeaServiceTests
+public class IdeaServiceTests : IDisposable
 {
-    private AppDbContext GetDatabaseContext()
+    private readonly MongoDbTestHelper _helper;
+    private readonly IdeaService _service;
+
+    public IdeaServiceTests()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-        return new AppDbContext(options);
+        _helper  = new MongoDbTestHelper();
+        _service = new IdeaService(_helper.Context);
     }
+
+    public void Dispose() => _helper.Dispose();
 
     [Fact]
     public async Task CreateIdeaAsync_ShouldSaveIdea_WhenDataIsValid()
     {
-        var context = GetDatabaseContext();
-        var service = new IdeaService(context);
-
-        
-        var topic = new Topic 
-        { 
-            Title = "Tópico test", 
-            Description = "Description test", 
-            CreatorLogin = "eduardo@jala.university" 
+        var topic = new Topic
+        {
+            Id           = 1,
+            Title        = "Tópico test",
+            Description  = "Description test",
+            CreatorLogin = "eduardo@jala.university"
         };
-        context.Topics.Add(topic);
-        await context.SaveChangesAsync();
+        await _helper.Context.Topics.InsertOneAsync(topic);
 
-        var request = new CreateIdeaRequest 
-        { 
-            Content = "This main ideia." 
-        };
-        var authorLogin = "aluno@jala.university";
-        
-        var result = await service.CreateIdeaAsync(topic.Id, request, authorLogin);
-        
+        var request = new CreateIdeaRequest { Content = "This is the main idea." };
+
+        var result = await _service.CreateIdeaAsync(topic.Id, request, "aluno@jala.university");
+
         Assert.NotNull(result);
-        Assert.Equal(request.Content, result.Content);
-        Assert.Equal(authorLogin, result.AuthorLogin);
-        Assert.Equal(topic.Id, result.TopicId);
-        
-        var ideaInDb = await context.Ideas.FirstOrDefaultAsync(i => i.Id == result.Id);
+        Assert.Equal(request.Content,          result.Content);
+        Assert.Equal("aluno@jala.university",  result.AuthorLogin);
+        Assert.Equal(topic.Id,                 result.TopicId);
+
+        var ideaInDb = await _helper.Context.Ideas
+            .Find(i => i.Id == result.Id)
+            .FirstOrDefaultAsync();
         Assert.NotNull(ideaInDb);
     }
 
     [Fact]
     public async Task CreateIdeaAsync_ShouldThrowException_WhenTopicDoesNotExist()
     {
-        // Arrange
-        var context = GetDatabaseContext();
-        var service = new IdeaService(context);
         var request = new CreateIdeaRequest { Content = "Idea orphan" };
 
-        
-        var exception = await Assert.ThrowsAsync<Exception>(() => 
-            service.CreateIdeaAsync(999, request, "eduardo"));
-        
+        var exception = await Assert.ThrowsAsync<Exception>(() =>
+            _service.CreateIdeaAsync(999, request, "eduardo"));
+
         Assert.Equal("Topic not found.", exception.Message);
     }
 
     [Fact]
     public async Task GetIdeasByTopicAsync_ShouldReturnOnlyIdeasFromSpecificTopic()
     {
-        
-        var context = GetDatabaseContext();
-        var service = new IdeaService(context);
+        var topic1 = new Topic { Id = 1, Title = "T1", CreatorLogin = "L", Description = "D" };
+        var topic2 = new Topic { Id = 2, Title = "T2", CreatorLogin = "L", Description = "D" };
+        await _helper.Context.Topics.InsertManyAsync(new[] { topic1, topic2 });
 
-        var topic1 = new Topic { Title = "T1", CreatorLogin = "L", Description = "D" };
-        var topic2 = new Topic { Title = "T2", CreatorLogin = "L", Description = "D" };
-        context.Topics.AddRange(topic1, topic2);
-        await context.SaveChangesAsync();
+        await _helper.Context.Ideas.InsertManyAsync(new[]
+        {
+            new Idea { Id = 1, TopicId = topic1.Id, Content = "Ideia T1", AuthorLogin = "A", Votes = new() },
+            new Idea { Id = 2, TopicId = topic2.Id, Content = "Ideia T2", AuthorLogin = "A", Votes = new() }
+        });
 
-        context.Ideas.Add(new Idea { TopicId = topic1.Id, Content = "Ideia T1", AuthorLogin = "A" });
-        context.Ideas.Add(new Idea { TopicId = topic2.Id, Content = "Ideia T2", AuthorLogin = "A" });
-        await context.SaveChangesAsync();
+        var results = await _service.GetIdeasByTopicAsync(topic1.Id);
 
-        
-        var results = await service.GetIdeasByTopicAsync(topic1.Id);
-        
-        Assert.Single(results); 
+        Assert.Single(results);
         Assert.All(results, i => Assert.Equal(topic1.Id, i.TopicId));
     }
 }
