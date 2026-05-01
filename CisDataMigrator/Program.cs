@@ -6,20 +6,30 @@ using MySql.Data.MySqlClient;
 using Org.BouncyCastle.Crypto;
 using Serilog;
 using System.Data;
+using DotNetEnv;
 
+Env.Load(); 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
     .CreateLogger();
 
-string mysqlConnStr = "Server=localhost;Port=3307;Database=sd3;Uid=root;Pwd=12345;";
-string mongoConnStr = "mongodb+srv://myguelljuan_db_user:12345@cluster0.ulelf5p.mongodb.net/?appName=Cluster0";
-string dbName = "sd3_document_db";
+string mysqlConnStr = Environment.GetEnvironmentVariable("MYSQL_CONNECTION")!;
+string mongoConnStr = Environment.GetEnvironmentVariable("MongoDB__ConnectionString")!;
+string dbName       = Environment.GetEnvironmentVariable("MongoDB__DatabaseName")!;
 
 try
 {
     Log.Information("Iniciando Migração...");
 
-    var mongoClient = new MongoClient(mongoConnStr);
+    
+    var settings = MongoClientSettings.FromConnectionString(mongoConnStr);
+    settings.SslSettings = new SslSettings
+    {
+        EnabledSslProtocols = System.Security.Authentication.SslProtocols.Tls12
+    };
+    settings.AllowInsecureTls = true;
+
+    var mongoClient = new MongoClient(settings);
     var mongoDb = mongoClient.GetDatabase(dbName);
 
     using (var mysqlConn = new MySqlConnection(mysqlConnStr))
@@ -54,11 +64,13 @@ void MigrateCollection<T>(IDbConnection conn, IMongoDatabase db, string tableNam
 
     var updates = data.Select(item => {
         var bson = item.ToBsonDocument();
-        // Busca o ID independente de ser maiúsculo ou minúsculo
-        var id = bson.Contains("Id") ? bson["Id"] : bson["id"];
-        bson["_id"] = id;
 
-        return new ReplaceOneModel<BsonDocument>(new BsonDocument("_id", id), bson) { IsUpsert = true };
+        // o Driver já mapeou Id -> _id automaticamente
+        var id = bson["_id"];
+
+        return new ReplaceOneModel<BsonDocument>(
+                new BsonDocument("_id", id), bson)
+            { IsUpsert = true };
     }).ToList();
 
     var result = collection.BulkWrite(updates);

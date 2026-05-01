@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace CisApi.Migrations
 {
-    [DbContext(typeof(AppDbContext))]
+    [DbContext(typeof(MongoDbContext))]
     [Migration("20260415225945_AddDescriptionToTopic")]
     partial class AddDescriptionToTopic
     {

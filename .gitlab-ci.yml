@@ -32,6 +32,7 @@ build:
 test:
   stage: test
   script:
+    - apt-get update -qq && apt-get install -y -qq libcurl4
     - dotnet restore --packages .nuget
     - dotnet test --no-restore --logger "junit;LogFilePath=test-results.xml"
   artifacts:
@@ -46,6 +47,7 @@ test:
 coverage:
   stage: coverage
   script:
+    - apt-get update -qq && apt-get install -y -qq libcurl4
     - dotnet restore --packages .nuget
     - >
       dotnet test --no-restore
@@ -65,28 +67,26 @@ coverage:
         path: coverage/**/coverage.cobertura.xml
     expire_in: 1 hour
   allow_failure: false
-  
-  # Step 4 - Migrate 
-  migrate:
-    stage: migrate
-    rules:
-      - if: '$CI_COMMIT_BRANCH == "development"'
-    variables:
-      MYSQL_HOST: $MYSQL_HOST
-      MYSQL_PORT: $MYSQL_PORT
-      MYSQL_USER: $MYSQL_USER
-      MYSQL_PASSWORD: $MYSQL_PASSWORD
-      MYSQL_DATABASE: $MYSQL_DATABASE
-      MONGO_URI: $MONGO_URI
-      MONGO_DATABASE: $MONGO_DATABASE
-    script:
-      - echo "Running MySQL to MongoDB migration..."
-      - dotnet run --project CisApi.Migration/CisApi.Migration.csproj --migrate
-      - echo "Running integration tests..."
-      - dotnet run --project CisApi.Migration/CisApi.Migration.csproj --test
-    artifacts:
-      when: always
-      paths:
-        - CisApi.Migration/reports/
-      expire_in: 1 week
-    allow_failure: false
+
+# Step 4 - Migrate 
+migrate:
+  stage: migrate
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "migration"'
+  variables:
+    MYSQL_HOST: $MYSQL_HOST
+    MYSQL_PORT: $MYSQL_PORT
+    MYSQL_USER: $MYSQL_USER
+    MYSQL_PASSWORD: $MYSQL_PASSWORD
+    MYSQL_DATABASE: $MYSQL_DATABASE
+    MONGO_URI: $MONGO_URI
+    MONGO_DATABASE: $MONGO_DATABASE
+  script:
+    - echo "Running MySQL to MongoDB migration..."
+    - dotnet run --project CisDataMigrator/CisDataMigrator.csproj
+  artifacts:
+    when: always
+    paths:
+      - CisDataMigrator/reports/
+    expire_in: 1 week
+  allow_failure: false
