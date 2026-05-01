@@ -34,11 +34,7 @@ else
 Console.WriteLine("------------------------------------------");
 
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySql(
-        connectionString!, 
-        ServerVersion.AutoDetect(connectionString)
-    ));
+builder.Services.AddSingleton<MongoDbContext>();
 
 
 builder.Services.AddHttpClient("UserApi", client =>

@@ -1,37 +1,31 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace CisApi.Models;
 
-[Table("ideas")]
 public class Idea
 {
-    [Key]
-    [Column("id")]
-    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    [BsonId]
+    [BsonRepresentation(BsonType.Int64)]
     public long Id { get; set; }
-    
-    [Required]
-    [Column("topic_id")]
+
+    [BsonElement("topic_id")]
     public long TopicId { get; set; }
 
-    [Required] [Column("content")] 
+    [BsonElement("content")]
     public string Content { get; set; } = string.Empty;
 
-    [Required]
-    [Column("author_login")]
-    [MaxLength(100)]
+    [BsonElement("author_login")]
     public string AuthorLogin { get; set; } = string.Empty;
 
-    [Column("created_at")] 
+    [BsonElement("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-    public Topic Topic { get; set; } = null!;
     
-    public ICollection<Vote> Votes { get; set; } = new List<Vote>();
+    [BsonElement("votes")]
+    public List<Vote> Votes { get; set; } = new();
 
-    [NotMapped] 
+    [BsonIgnore]
     public int TotalVotes => Votes?.Count ?? 0;
-
-
 }

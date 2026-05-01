@@ -1,27 +1,20 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace CisApi.Models;
 
-[Table("votes")]
 public class Vote
 {
-    [Key]
-    [Column("id")]
-    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    [BsonElement("id")]
     public long Id { get; set; }
-    
-    [Required]
-    [Column("idea_id")]
+
+    [BsonElement("idea_id")]
     public long IdeaId { get; set; }
 
-    [Required]
-    [Column("user_login")]
-    [MaxLength(100)]
+    [BsonElement("user_login")]
     public string UserLogin { get; set; } = string.Empty;
 
-    [Column("created_at")]
+    [BsonElement("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    
-    public Idea Idea { get; set; } = null!;
 }
