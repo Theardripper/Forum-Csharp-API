@@ -4,6 +4,7 @@ using CisApi.Data;
 using CisApi.DTOs.Requests;
 using CisApi.DTOs.Responses;
 using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Driver;
 using Xunit;
 
 namespace CisApi.Tests.Integration;
@@ -11,18 +12,22 @@ namespace CisApi.Tests.Integration;
 public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFactory>, IAsyncLifetime
 {
     private readonly HttpClient _client;
-    private readonly MongoDbContext _context;
+    private readonly TopicIntegrationTests.CustomFactory _factory;
 
     public IdeaIntegrationTests(TopicIntegrationTests.CustomFactory factory)
     {
+        _factory = factory;
         _client  = factory.CreateClient();
-        _context = factory.Services.GetRequiredService<MongoDbContext>();
     }
+
+    private MongoDbContext GetContext() =>
+        _factory.Services.GetRequiredService<MongoDbContext>();
 
     public async Task InitializeAsync()
     {
-        await _context.Topics.DeleteManyAsync(_ => true);
-        await _context.Ideas.DeleteManyAsync(_ => true);
+        var ctx = GetContext();
+        await ctx.Topics.DeleteManyAsync(Builders<CisApi.Models.Topic>.Filter.Empty);
+        await ctx.Ideas.DeleteManyAsync(Builders<CisApi.Models.Idea>.Filter.Empty);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -34,12 +39,12 @@ public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFa
         return req;
     }
 
-    // ── POST /topics/{id}/ideas ───────────────────────────
+    // === POST /topics/{id}/ideas =====================
 
     [Fact]
     public async Task CreateIdea_ShouldReturn201_WhenValid()
     {
-        await _context.Topics.InsertOneAsync(new CisApi.Models.Topic
+        await GetContext().Topics.InsertOneAsync(new CisApi.Models.Topic
         {
             Id = 1, Title = "T", Description = "D", CreatorLogin = "testuser"
         });
@@ -82,16 +87,17 @@ public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFa
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // ── GET /topics/{id}/ideas ────────────────────────────
+    // == GET /topics/{id}/ideas ======================
 
     [Fact]
     public async Task GetIdeas_ShouldReturn200_WithIdeasList()
     {
-        await _context.Topics.InsertOneAsync(new CisApi.Models.Topic
+        var ctx = GetContext();
+        await ctx.Topics.InsertOneAsync(new CisApi.Models.Topic
         {
             Id = 1, Title = "T", Description = "D", CreatorLogin = "u"
         });
-        await _context.Ideas.InsertManyAsync(new[]
+        await ctx.Ideas.InsertManyAsync(new[]
         {
             new CisApi.Models.Idea { Id = 1, TopicId = 1, Content = "Ideia 1", AuthorLogin = "u", Votes = new() },
             new CisApi.Models.Idea { Id = 2, TopicId = 1, Content = "Ideia 2", AuthorLogin = "u", Votes = new() }
@@ -107,7 +113,7 @@ public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFa
     [Fact]
     public async Task GetIdeas_ShouldReturn200_EmptyList_WhenNoIdeas()
     {
-        await _context.Topics.InsertOneAsync(new CisApi.Models.Topic
+        await GetContext().Topics.InsertOneAsync(new CisApi.Models.Topic
         {
             Id = 1, Title = "T", Description = "D", CreatorLogin = "u"
         });
@@ -122,12 +128,13 @@ public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFa
     [Fact]
     public async Task GetIdeas_ShouldReturnOnlyIdeasFromTopic()
     {
-        await _context.Topics.InsertManyAsync(new[]
+        var ctx = GetContext();
+        await ctx.Topics.InsertManyAsync(new[]
         {
             new CisApi.Models.Topic { Id = 1, Title = "T1", Description = "D", CreatorLogin = "u" },
             new CisApi.Models.Topic { Id = 2, Title = "T2", Description = "D", CreatorLogin = "u" }
         });
-        await _context.Ideas.InsertManyAsync(new[]
+        await ctx.Ideas.InsertManyAsync(new[]
         {
             new CisApi.Models.Idea { Id = 1, TopicId = 1, Content = "Ideia T1", AuthorLogin = "u", Votes = new() },
             new CisApi.Models.Idea { Id = 2, TopicId = 2, Content = "Ideia T2", AuthorLogin = "u", Votes = new() }
@@ -140,12 +147,12 @@ public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFa
         Assert.All(body, i => Assert.Equal(1, i.TopicId));
     }
 
-    // ── POST /api/ideas/{id}/votes ────────────────────────
+    // == POST /api/ideas/{id}/votes =======================
 
     [Fact]
     public async Task Vote_ShouldReturn200_WhenValid()
     {
-        await _context.Ideas.InsertOneAsync(new CisApi.Models.Idea
+        await GetContext().Ideas.InsertOneAsync(new CisApi.Models.Idea
         {
             Id = 1, TopicId = 1, Content = "Ideia", AuthorLogin = "u", Votes = new()
         });
@@ -159,7 +166,7 @@ public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFa
     [Fact]
     public async Task Vote_ShouldReturn400_WhenDuplicate()
     {
-        await _context.Ideas.InsertOneAsync(new CisApi.Models.Idea
+        await GetContext().Ideas.InsertOneAsync(new CisApi.Models.Idea
         {
             Id = 1, TopicId = 1, Content = "Ideia", AuthorLogin = "u",
             Votes = new() { new CisApi.Models.Vote { Id = 1, IdeaId = 1, UserLogin = "testuser" } }
@@ -180,12 +187,12 @@ public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    // ── DELETE /api/ideas/{id}/votes ──────────────────────
+    // == DELETE /api/ideas/{id}/votes ========================
 
     [Fact]
     public async Task Unvote_ShouldReturn204_WhenValid()
     {
-        await _context.Ideas.InsertOneAsync(new CisApi.Models.Idea
+        await GetContext().Ideas.InsertOneAsync(new CisApi.Models.Idea
         {
             Id = 1, TopicId = 1, Content = "Ideia", AuthorLogin = "u",
             Votes = new() { new CisApi.Models.Vote { Id = 1, IdeaId = 1, UserLogin = "testuser" } }
@@ -200,7 +207,7 @@ public class IdeaIntegrationTests : IClassFixture<TopicIntegrationTests.CustomFa
     [Fact]
     public async Task Unvote_ShouldReturn404_WhenVoteNotFound()
     {
-        await _context.Ideas.InsertOneAsync(new CisApi.Models.Idea
+        await GetContext().Ideas.InsertOneAsync(new CisApi.Models.Idea
         {
             Id = 1, TopicId = 1, Content = "Ideia", AuthorLogin = "u", Votes = new()
         });

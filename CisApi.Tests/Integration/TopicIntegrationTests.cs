@@ -6,6 +6,7 @@ using CisApi.DTOs.Requests;
 using CisApi.DTOs.Responses;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Mongo2Go;
 using MongoDB.Driver;
@@ -241,17 +242,31 @@ public class TopicIntegrationTests : IClassFixture<TopicIntegrationTests.CustomF
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.ConfigureAppConfiguration((context, config) =>
+            {
+                
+                config.AddJsonFile("appsettings.Test.json", optional: false, reloadOnChange: false);
+                
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Jwt__SecretKey"] = "8f3k9sdf8s7df98s7df9s8df7s9df8s7df98sdf",
+                    ["Jwt__Issuer"]    = "user-api",
+                    ["MongoDB__ConnectionString"] = _runner.ConnectionString,
+                    ["MongoDB__DatabaseName"]     = "integration_test"
+                });
+            });
+
             builder.ConfigureServices(services =>
             {
-                // remove o MongoDbContext original e substitui pelo de teste
                 var descriptor = services.SingleOrDefault(
                     d => d.ServiceType == typeof(MongoDbContext));
                 if (descriptor != null)
                     services.Remove(descriptor);
 
-                var connStr = _runner.ConnectionString;
-                var dbName  = "integration_test_" + Guid.NewGuid().ToString("N")[..8];
-                services.AddSingleton(new MongoDbContext(connStr, dbName));
+                services.AddSingleton(new MongoDbContext(
+                    _runner.ConnectionString,
+                    "integration_test_" + Guid.NewGuid().ToString("N")[..8]
+                ));
             });
 
             builder.UseEnvironment("Test");

@@ -41,7 +41,9 @@ try
 
         // 2. Migração de Ideas + Votes
         MigrateIdeasAggregated(mysqlConn, mongoDb);
-
+        
+        ValidateMigration(mysqlConn, mongoDb);
+        
         Log.Information("Migração finalizada!");
     }
 }
@@ -108,4 +110,77 @@ void MigrateIdeasAggregated(IDbConnection conn, IMongoDatabase db)
     }).ToList();
 
     if (updates.Any()) collection.BulkWrite(updates);
+}
+
+void ValidateMigration(IDbConnection conn, IMongoDatabase db)
+{
+    Log.Information("========== Validando Migração ==========");
+
+    // contagens MySQL
+    var mysqlTopics = conn.ExecuteScalar<long>("SELECT COUNT(*) FROM topics");
+    var mysqlIdeas  = conn.ExecuteScalar<long>("SELECT COUNT(*) FROM ideas");
+    var mysqlVotes  = conn.ExecuteScalar<long>("SELECT COUNT(*) FROM votes");
+
+    // contagens MongoDB
+    var mongoTopics = db.GetCollection<BsonDocument>("topics")
+        .CountDocuments(_ => true);
+
+    var mongoIdeas = db.GetCollection<BsonDocument>("ideas")
+        .CountDocuments(_ => true);
+
+    // votes estão embutidos nas ideas — soma os arrays
+    var mongoVotes = db.GetCollection<BsonDocument>("ideas")
+        .Find(_ => true)
+        .ToList()
+        .Sum(doc => doc.Contains("votes") ? doc["votes"].AsBsonArray.Count : 0);
+
+    // checksum de IDs — garante que não houve perda de registros específicos
+    var mysqlTopicIds = conn
+        .Query<long>("SELECT id FROM topics ORDER BY id")
+        .ToList();
+
+    var mongoTopicIds = db.GetCollection<BsonDocument>("topics")
+        .Find(_ => true)
+        .Project(Builders<BsonDocument>.Projection.Include("_id"))
+        .ToList()
+        .Select(d => d["_id"].ToInt64())
+        .OrderBy(id => id)
+        .ToList();
+
+    var mysqlIdeaIds = conn
+        .Query<long>("SELECT id FROM ideas ORDER BY id")
+        .ToList();
+
+    var mongoIdeaIds = db.GetCollection<BsonDocument>("ideas")
+        .Find(_ => true)
+        .Project(Builders<BsonDocument>.Projection.Include("_id"))
+        .ToList()
+        .Select(d => d["_id"].ToInt64())
+        .OrderBy(id => id)
+        .ToList();
+
+    // resultados
+    var topicsOk = mysqlTopics == mongoTopics && mysqlTopicIds.SequenceEqual(mongoTopicIds);
+    var ideasOk  = mysqlIdeas  == mongoIdeas  && mysqlIdeaIds.SequenceEqual(mongoIdeaIds);
+    var votesOk  = mysqlVotes  == mongoVotes;
+
+    Log.Information("Topics  — MySQL: {M} | MongoDB: {D} | IDs: {I} | {R}",
+        mysqlTopics, mongoTopics,
+        topicsOk ? "✔ OK" : "✘ DIVERGÊNCIA",
+        topicsOk ? "✔ OK" : "✘ FALHOU");
+
+    Log.Information("Ideas   — MySQL: {M} | MongoDB: {D} | IDs: {I} | {R}",
+        mysqlIdeas, mongoIdeas,
+        ideasOk ? "✔ OK" : "✘ DIVERGÊNCIA",
+        ideasOk ? "✔ OK" : "✘ FALHOU");
+
+    Log.Information("Votes   — MySQL: {M} | MongoDB: {D} (embutidos) | {R}",
+        mysqlVotes, mongoVotes,
+        votesOk ? "✔ OK" : "✘ DIVERGÊNCIA");
+
+    if (!topicsOk || !ideasOk || !votesOk)
+        throw new Exception("Validação falhou — dados divergentes entre MySQL e MongoDB.");
+
+    Log.Information("✔ Checksum OK — todos os dados foram migrados com integridade.");
+    Log.Information("========================================");
 }
