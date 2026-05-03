@@ -5,6 +5,7 @@ stages:
   - test
   - coverage
   - migrate
+  - e2e
 
 variables:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
@@ -90,3 +91,22 @@ migrate:
       - CisDataMigrator/reports/
     expire_in: 1 week
   allow_failure: false
+  
+  
+e2e:
+  stage: e2e
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "migration"'
+  image: postman/newman
+  script:
+    - newman run postman/cis-api-collection.json
+      --env-var "base_url=$CIS_API_URL"
+      --env-var "user_api_url=$USER_API_URL"
+      --reporters cli,junit
+      --reporter-junit-export newman-results.xml
+  artifacts:
+    when: always
+    reports:
+      junit: newman-results.xml
+    expire_in: 1 hour
+  allow_failure: true
