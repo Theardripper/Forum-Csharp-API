@@ -2,6 +2,7 @@ using System.Text;
 using CisApi.Data;
 using CisApi.Services;
 using DotNetEnv;
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -48,6 +49,8 @@ var jwtSecret = Environment.GetEnvironmentVariable("Jwt__SecretKey")
                 ?? "chave-secreta-de-backup-caso-env-falhe-12345";
 
 var secretKey = Encoding.UTF8.GetBytes(jwtSecret);
+
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
