@@ -83,33 +83,62 @@ void MigrateIdeasAggregated(IDbConnection conn, IMongoDatabase db)
 {
     Log.Information("Processando Ideas + Votes...");
 
-    var ideas = conn.Query<Idea>("SELECT * FROM ideas").ToList();
-    var votes = conn.Query<Vote>("SELECT * FROM votes").ToList();
+    var ideas = conn.Query("SELECT * FROM ideas").ToList();
+    var votes = conn.Query("SELECT * FROM votes").ToList();
+
     var collection = db.GetCollection<BsonDocument>("ideas");
 
     if (!ideas.Any()) return;
 
-    var updates = ideas.Select(idea => {
-        var ideaBson = idea.ToBsonDocument();
+    var votesByIdea = votes
+        .Select(v => (IDictionary<string, object>)v)
+        .GroupBy(v => Convert.ToInt64(v["idea_id"]))
+        .ToDictionary(
+            g => g.Key,
+            g => g
+                .Select(v => Convert.ToInt64(v["id"])) // valor único inteiro do voto
+                .Distinct()
+                .ToList()
+        );
 
-        var ideaId = BsonValue.Create(idea.GetType().GetProperty("Id")?.GetValue(idea, null) ?? 0);
-        ideaBson["_id"] = ideaId;
+    var updates = ideas.Select(idea =>
+    {
+        var row = (IDictionary<string, object>)idea;
 
-        // Filtra votos relacionados
-        var relatedVotes = votes.Where(v => {
-            var vIdeaId = v.GetType().GetProperty("IdeaId")?.GetValue(v, null);
-            return vIdeaId?.ToString() == ideaId.ToString();
-        }).Select(v => v.ToBsonDocument()).ToList();
+        var ideaId = Convert.ToInt64(row["id"]);
+
+        var ideaBson = new BsonDocument
+        {
+            ["_id"] = ideaId,
+            ["topic_id"] = row.ContainsKey("topic_id") && row["topic_id"] != null
+                ? Convert.ToInt64(row["topic_id"])
+                : 0,
+            ["content"] = row.ContainsKey("content") && row["content"] != null
+                ? row["content"].ToString()
+                : "",
+            ["author_login"] = row.ContainsKey("author") && row["author"] != null
+                ? row["author"].ToString()
+                : "",
+            ["created_at"] = row.ContainsKey("created_at") && row["created_at"] != null
+                ? BsonValue.Create(row["created_at"])
+                : BsonNull.Value
+        };
+
+        var relatedVotes = votesByIdea.ContainsKey(ideaId)
+            ? votesByIdea[ideaId].Select(v => new BsonInt64(v)).ToList<BsonValue>()
+            : new List<BsonValue>();
 
         ideaBson["votes"] = new BsonArray(relatedVotes);
 
         return new ReplaceOneModel<BsonDocument>(
             new BsonDocument("_id", ideaId),
-            ideaBson)
+            ideaBson
+        )
         { IsUpsert = true };
     }).ToList();
 
-    if (updates.Any()) collection.BulkWrite(updates);
+    if (updates.Any())
+        collection.BulkWrite(updates);
 }
 
 void ValidateMigration(IDbConnection conn, IMongoDatabase db)
@@ -181,6 +210,8 @@ void ValidateMigration(IDbConnection conn, IMongoDatabase db)
     if (!topicsOk || !ideasOk || !votesOk)
         throw new Exception("Validação falhou — dados divergentes entre MySQL e MongoDB.");
 
+    //nome do banco no qual foi enviado os dados
+    Log.Information("Banco de dados: " + dbName);
     Log.Information("✔ Checksum OK — todos os dados foram migrados com integridade.");
     Log.Information("========================================");
 }
