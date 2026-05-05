@@ -8,14 +8,28 @@ using Serilog;
 using System.Data;
 using DotNetEnv;
 
-Env.Load(); 
+// CONFIGURAÇÃO DE LOG PRIMEIRO PARA VERMOS O QUE ESTÁ ACONTECENDO
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
     .CreateLogger();
 
-string mysqlConnStr = Environment.GetEnvironmentVariable("MYSQL_CONNECTION")!;
-string mongoConnStr = Environment.GetEnvironmentVariable("MongoDB__ConnectionString")!;
-string dbName       = Environment.GetEnvironmentVariable("MongoDB__DatabaseName")!;
+// TENTA CARREGAR O .ENV DE FORMA MAIS AGRESSIVA (PROCURANDO EM PASTAS ACIMA)
+Env.TraversePath().Load();
+
+Log.Information("Diretório Atual: {Dir}", Directory.GetCurrentDirectory());
+
+// CAPTURA DAS VARIÁVEIS COM VERIFICAÇÃO
+string? mysqlConnStr = Environment.GetEnvironmentVariable("MYSQL_CONNECTION");
+string? mongoConnStr = Environment.GetEnvironmentVariable("MongoDBConnectionString"); // Note o nome exato
+string? dbName       = Environment.GetEnvironmentVariable("MongoDBDatabaseName");
+
+// VALIDAÇÃO ANTES DE COMEÇAR
+if (string.IsNullOrEmpty(mysqlConnStr) || string.IsNullOrEmpty(mongoConnStr))
+{
+    Log.Error("ERRO CRÍTICO: Variáveis de ambiente não carregadas. Verifique o arquivo .env");
+    Log.Information("DICA: Certifique-se que o .env não tem espaços em volta do '=' e que o nome das chaves está correto.");
+    return; // Encerra aqui para evitar o crash de NullParameter
+}
 
 try
 {
