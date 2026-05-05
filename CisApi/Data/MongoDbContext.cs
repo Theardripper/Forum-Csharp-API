@@ -7,7 +7,7 @@ using CisApi.Models;
 
 public class MongoDbContext
 {
-    private readonly IMongoDatabase _database;
+    public IMongoDatabase Database { get; }
 
    
     public MongoDbContext(IConfiguration configuration)
@@ -18,16 +18,16 @@ public class MongoDbContext
                       ?? configuration["MongoDB:DatabaseName"]!;
 
         var client = new MongoClient(connStr);
-        _database  = client.GetDatabase(dbName);
+        Database  = client.GetDatabase(dbName);
     }
 
     // construtor para testes
     public MongoDbContext(string connectionString, string databaseName)
     {
         var client = new MongoClient(connectionString);
-        _database  = client.GetDatabase(databaseName);
+        Database  = client.GetDatabase(databaseName);
     }
 
-    public IMongoCollection<Topic> Topics => _database.GetCollection<Topic>("topics");
-    public IMongoCollection<Idea>  Ideas  => _database.GetCollection<Idea>("ideas");
+    public IMongoCollection<Topic> Topics => Database.GetCollection<Topic>("topics");
+    public IMongoCollection<Idea>  Ideas  => Database.GetCollection<Idea>("ideas");
 }

@@ -1,12 +1,13 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace CisApi.Models;
 
+[BsonIgnoreExtraElements]
 public class Vote
 {
-    [BsonElement("id")]
+    [BsonId]
     public long Id { get; set; }
 
     [BsonElement("idea_id")]

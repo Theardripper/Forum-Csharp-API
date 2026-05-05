@@ -19,6 +19,7 @@ public class IdeaService : IIdeaService
 
         var last = await _context.Ideas
             .Find(_ => true)
+            .Project(i => new { i.Id })
             .SortByDescending(i => i.Id)
             .FirstOrDefaultAsync();
 

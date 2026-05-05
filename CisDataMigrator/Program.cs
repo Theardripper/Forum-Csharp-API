@@ -1,4 +1,4 @@
-﻿using CisApi.Models;
+using CisApi.Models;
 using Dapper;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -95,10 +95,7 @@ void MigrateIdeasAggregated(IDbConnection conn, IMongoDatabase db)
         .GroupBy(v => Convert.ToInt64(v["idea_id"]))
         .ToDictionary(
             g => g.Key,
-            g => g
-                .Select(v => Convert.ToInt64(v["id"])) // valor único inteiro do voto
-                .Distinct()
-                .ToList()
+            g => g.ToList()
         );
 
     var updates = ideas.Select(idea =>
@@ -125,7 +122,13 @@ void MigrateIdeasAggregated(IDbConnection conn, IMongoDatabase db)
         };
 
         var relatedVotes = votesByIdea.ContainsKey(ideaId)
-            ? votesByIdea[ideaId].Select(v => new BsonInt64(v)).ToList<BsonValue>()
+            ? votesByIdea[ideaId].Select(v => new BsonDocument
+                {
+                    ["_id"] = Convert.ToInt64(v["id"]),
+                    ["idea_id"] = Convert.ToInt64(v["idea_id"]),
+                    ["user_login"] = v.ContainsKey("user_login") ? v["user_login"]?.ToString() : "",
+                    ["created_at"] = v.ContainsKey("created_at") ? BsonValue.Create(v["created_at"]) : BsonNull.Value
+                }).ToList<BsonValue>()
             : new List<BsonValue>();
 
         ideaBson["votes"] = new BsonArray(relatedVotes);
