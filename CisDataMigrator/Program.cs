@@ -20,7 +20,7 @@ Log.Information("Diretório Atual: {Dir}", Directory.GetCurrentDirectory());
 
 
 string? mysqlConnStr = Environment.GetEnvironmentVariable("MYSQL_CONNECTION");
-string? mongoConnStr = Environment.GetEnvironmentVariable("MongoDBConnectionString"); o
+string? mongoConnStr = Environment.GetEnvironmentVariable("MongoDBConnectionString"); 
 string? dbName       = Environment.GetEnvironmentVariable("MongoDBDatabaseName");
 
 
@@ -28,7 +28,7 @@ if (string.IsNullOrEmpty(mysqlConnStr) || string.IsNullOrEmpty(mongoConnStr))
 {
     Log.Error("ERRO CRÍTICO: Variáveis de ambiente não carregadas. Verifique o arquivo .env");
     Log.Information("DICA: Certifique-se que o .env não tem espaços em volta do '=' e que o nome das chaves está correto.");
-    return; 
+    return; // Encerra aqui para evitar o crash de NullParameter
 }
 
 try
