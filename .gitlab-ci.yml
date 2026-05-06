@@ -1,9 +1,10 @@
-﻿image: mcr.microsoft.com/dotnet/sdk:9.0
+image: mcr.microsoft.com/dotnet/sdk:9.0
 
 stages:
   - build
   - test
   - coverage
+  - migrate
 
 variables:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
@@ -46,7 +47,8 @@ coverage:
   stage: coverage
   script:
     - dotnet restore --packages .nuget
-    - dotnet test --no-restore
+    - >
+      dotnet test --no-restore
       --collect:"XPlat Code Coverage"
       --results-directory coverage
       /p:Threshold=80
@@ -63,3 +65,5 @@ coverage:
         path: coverage/**/coverage.cobertura.xml
     expire_in: 1 hour
   allow_failure: false
+  
+  
