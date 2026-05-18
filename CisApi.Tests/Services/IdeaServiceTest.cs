@@ -2,7 +2,9 @@ using CisApi.DTOs.Requests;
 using CisApi.Models;
 using CisApi.Services;
 using CisApi.Tests.Helpers;
+using MongoDB.Bson;
 using MongoDB.Driver;
+using Xunit;
 
 namespace CisApi.Tests.Services;
 
@@ -55,6 +57,35 @@ public class IdeaServiceTests : IDisposable
             _service.CreateIdeaAsync(999, request, "eduardo"));
 
         Assert.Equal("Topic not found.", exception.Message);
+    }
+
+    [Fact]
+    public async Task CreateIdeaAsync_ShouldWork_EvenWhenDatabaseHasCorruptedVotes()
+    {
+        // 1. Setup: valid topic
+        var topic = new Topic { Id = 100, Title = "T", Description = "D", CreatorLogin = "L" };
+        await _helper.Context.Topics.InsertOneAsync(topic);
+
+        // 2. Setup: corrupted idea in database (votes is a number instead of an array)
+        var ideasCollection = _helper.Context.Database.GetCollection<BsonDocument>("ideas");
+        var corruptedIdea = new BsonDocument
+        {
+            { "_id", 50L },
+            { "topic_id", 100L },
+            { "content", "Corrupted idea" },
+            { "author_login", "bad_user" },
+            { "votes", 99999L } // Corrupted: long instead of array
+        };
+        await ideasCollection.InsertOneAsync(corruptedIdea);
+
+        // 3. Action: create a new idea
+        var request = new CreateIdeaRequest { Content = "This is a new valid idea." };
+        var result = await _service.CreateIdeaAsync(topic.Id, request, "user@test.com");
+
+        // 4. Assert: it should work because of projection and generate ID 51
+        Assert.NotNull(result);
+        Assert.Equal(51, result.Id);
+        Assert.Equal(request.Content, result.Content);
     }
 
     [Fact]

@@ -4,12 +4,8 @@ stages:
   - build
   - test
   - coverage
-<<<<<<< .gitlab-ci.yml
-  - migrate
-  - e2e
-=======
-  
->>>>>>> .gitlab-ci.yml
+  # - migrate (Descomente quando adicionar os jobs correspondentes)
+  # - e2e
 
 variables:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
@@ -72,8 +68,3 @@ coverage:
         path: coverage/**/coverage.cobertura.xml
     expire_in: 1 hour
   allow_failure: false
-
-<<<<<<< .gitlab-ci.yml
-
-=======
->>>>>>> .gitlab-ci.yml
