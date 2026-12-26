@@ -24,18 +24,18 @@ This is the core backend service for the Innovation Management System, developed
 
 1.  **Clone the repository:**
     ```bash
-    git clone git@gitlab.com:jala-university1/cohort-5/PT.CO.CSSD-232.GA.T1.26.M2/SB/projeto-capstone-grupo_3/capstone-csharp-api.git
+    https://github.com/Theardripper/Forum-Csharp-API.git
     cd CisApi
     ```
 
 2.  **Environment Configuration:**
     Create a `.env` file in the root of the `CisApi` project:
     ```env
-    DefaultConnection=Server=localhost;Port=3306;Database=sd3;Uid=root;Pwd=your_password;
-    Jwt__SecretKey=8f3k9sdf8s7df98s7df9s8df7s9df8s7df98sdf
-    Jwt__Issuer=user-api
-    Jwt__Audience=cis-api
-    UserApiBaseUrl=http://localhost:8080
+       DefaultConnection=Server=localhost;Port=3306;Database=sd3;Uid=root;Pwd=<your_local_password>;
+       Jwt__SecretKey=<replace_with_strong_random_secret>
+       Jwt__Issuer=user-api
+       Jwt__Audience=cis-api
+       UserApiBaseUrl=http://localhost:8080
     
     ```
 
@@ -66,7 +66,7 @@ To run the migration:
 2.  **Verify Migration Settings:**
     Ensure your `.env` contains the MongoDB credentials:
     ```env
-    MongoDBConnectionString=mongodb+srv://myguelljuan_db_user:12345@cluster0.ulelf5p.mongodb.net/?appName=Cluster0
+    MongoDBConnectionString=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?appName=<app>
     MongoDBDatabaseName=sd3
     ```
 
@@ -90,8 +90,3 @@ This API validates **JWT Tokens** issued by the **UserApi** (Java).
 Access the interactive Swagger UI at:
 `http://localhost:5116/swagger/index.html`
 
----
-Developed as part of the Jala University Capstone Project.
-
-To more information acess the wiki:
-https://gitlab.com/groups/jala-university1/cohort-5/PT.CO.CSSD-232.GA.T1.26.M2/SB/projeto-capstone-grupo_3/-/wikis/home
